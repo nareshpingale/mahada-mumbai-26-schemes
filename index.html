@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MAHADA schemes — browse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root {
+      --bg: #f4f6f4;
+      --surface: #ffffff;
+      --text: #14221a;
+      --muted: #5c6f62;
+      --border: #d8e3db;
+      --accent: #0d5c4d;
+      --accent-soft: #e6f2ef;
+      --warn: #b45309;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(13, 92, 77, 0.08);
+      --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-display: "Fraunces", Georgia, serif;
+      --header-h: 56px;
+      --sidebar-w: min(320px, 100%);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100dvh;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      padding: 0 1rem 0 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.03);
+    }
+    .app-header h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .app-header .sub {
+      display: none;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    @media (min-width: 640px) {
+      .app-header .sub { display: block; }
+    }
+
+    .layout {
+      display: grid;
+      max-width: 1600px;
+      margin: 0 auto;
+      min-height: calc(100dvh - var(--header-h));
+    }
+    @media (min-width: 900px) {
+      .layout {
+        grid-template-columns: var(--sidebar-w) 1fr;
+        gap: 0;
+      }
+    }
+
+    /* Search bar (mobile top + desktop in main) */
+    .search-row {
+      padding: 0.75rem 1rem;
+      background: var(--bg);
+    }
+    @media (min-width: 900px) {
+      .search-row {
+        padding: 1rem 1.25rem 0.5rem;
+        background: transparent;
+      }
+    }
+    .search-wrap {
+      position: relative;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 0.65rem 0.85rem 0.65rem 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font: inherit;
+      background: var(--surface);
+    }
+    .search-wrap input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    /* Sidebar filters */
+    .filters-panel {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    @media (min-width: 900px) {
+      .filters-panel {
+        position: sticky;
+        top: var(--header-h);
+        align-self: start;
+        max-height: calc(100dvh - var(--header-h));
+        overflow-y: auto;
+        border-right: 1px solid var(--border);
+        border-bottom: none;
+      }
+    }
+
+    .filters-inner {
+      padding: 0 1rem 1rem;
+    }
+    @media (min-width: 900px) {
+      .filters-inner { padding: 1rem 1.25rem 1.5rem; }
+    }
+
+    .filter-section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 1rem 0 0.5rem;
+    }
+    .filter-section-title:first-child { margin-top: 0; }
+
+    label.f {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    label.f span.hint { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+
+    select, input[type="number"], input[type="text"].filter-input {
+      width: 100%;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      background: var(--bg);
+    }
+    select:focus, input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 0;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    button.btn {
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+    button.btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    button.btn-ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    /* Mobile filter sheet */
+    .mobile-filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem 0.75rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    @media (min-width: 900px) {
+      .mobile-filter-bar { display: none; }
+    }
+    .mobile-filter-bar button {
+      flex: 1;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.6rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    .sheet-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 34, 26, 0.45);
+      z-index: 50;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .sheet-backdrop.open {
+      display: block;
+      opacity: 1;
+    }
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 51;
+      max-height: 88dvh;
+      background: var(--surface);
+      border-radius: 16px 16px 0 0;
+      box-shadow: 0 -8px 32px rgba(0,0,0,0.12);
+      transform: translateY(100%);
+      transition: transform 0.25s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .sheet.open { transform: translateY(0); }
+    @media (min-width: 900px) {
+      .sheet-backdrop, .sheet { display: none !important; }
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 10px auto 6px;
+    }
+    .sheet-head {
+      padding: 0 1rem 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .sheet-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+    }
+    .sheet-scroll {
+      overflow-y: auto;
+      padding: 0 1rem 1.5rem;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Main content */
+    .main {
+      padding: 0 1rem 2rem;
+    }
+    @media (min-width: 900px) {
+      .main { padding: 0 1.25rem 2rem; }
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .toolbar-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem 1rem;
+      flex: 1;
+      min-width: 0;
+    }
+    .view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .view-toggle button {
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .view-toggle button[aria-selected="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .view-toggle button + button {
+      border-left: 1px solid var(--border);
+    }
+    .count-pill {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .count-pill strong { color: var(--text); }
+    .count-pill .map-hint { font-weight: 500; }
+    .sort-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .sort-wrap select {
+      padding: 0.4rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font: inherit;
+      background: var(--surface);
+      max-width: min(100vw - 2rem, 220px);
+    }
+
+    .map-view-wrap {
+      display: none;
+      width: 100%;
+      height: min(65dvh, 520px);
+      min-height: 260px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--border);
+    }
+    .map-view-wrap.active {
+      display: block;
+    }
+    @media (min-width: 900px) {
+      .map-view-wrap {
+        height: calc(100dvh - var(--header-h) - 160px);
+        min-height: 400px;
+        max-height: 780px;
+      }
+    }
+    .leaflet-container {
+      font-family: var(--font-body);
+    }
+    .map-popup {
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+    .map-popup .map-popup-title {
+      font-weight: 700;
+      margin: 0 0 0.35rem;
+      color: var(--text);
+    }
+    .map-popup .map-popup-code {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+    .map-popup .map-popup-meta {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .map-popup button {
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.78rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .error-banner {
+      background: #fef3c7;
+      color: var(--warn);
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: none;
+    }
+    .error-banner.show { display: block; }
+
+    .loading {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 560px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1100px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .card:hover {
+      border-color: #b8d4c9;
+      box-shadow: 0 4px 20px rgba(13, 92, 77, 0.1);
+    }
+    .card-img {
+      aspect-ratio: 16/10;
+      background: linear-gradient(135deg, #e6f2ef 0%, #d8e3db 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-img .placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 1rem;
+    }
+    .card-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(4px);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.2rem 0.45rem;
+      border-radius: 6px;
+      color: var(--accent);
+    }
+    .card-body { padding: 0.85rem 1rem 1rem; flex: 1; display: flex; flex-direction: column; }
+    .card-code {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.35;
+      margin: 0 0 0.5rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: auto;
+      padding-top: 0.5rem;
+    }
+    .tag {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tag.muted { background: var(--bg); color: var(--muted); }
+    .card-actions {
+      margin-top: 0.65rem;
+    }
+    .card-actions button {
+      width: 100%;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 0.45rem;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .card-actions button:hover {
+      background: var(--accent-soft);
+    }
+
+    /* Detail modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(20, 34, 26, 0.5);
+      padding: 1rem;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      max-width: 720px;
+      width: 100%;
+      max-height: min(90dvh, 900px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 48px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      line-height: 1.3;
+    }
+    .modal-close {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 1.25rem;
+      line-height: 1;
+      color: var(--muted);
+    }
+    .modal-body {
+      overflow-y: auto;
+      padding: 1rem 1.25rem 1.5rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .detail-dl {
+      display: grid;
+      grid-template-columns: minmax(0, 38%) 1fr;
+      gap: 0.35rem 0.75rem;
+      font-size: 0.85rem;
+      margin: 0 0 1rem;
+    }
+    .detail-dl dt {
+      margin: 0;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .detail-dl dd {
+      margin: 0;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .gallery img {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+    .cats span {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.2rem 0.45rem;
+      background: var(--bg);
+      border-radius: 4px;
+    }
+
+    .hidden-desktop-filters {
+      display: block;
+    }
+    @media (min-width: 900px) {
+      .hidden-desktop-filters {
+        display: none;
+      }
+    }
+    .desktop-only-filters {
+      display: none;
+    }
+    @media (min-width: 900px) {
+      .desktop-only-filters {
+        display: block;
+      }
+    }
+    .desktop-only-filters .filter-sheet-only {
+      display: none !important;
+    }
+    .desktop-only-filters .sort-mobile-wrap {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>MAHADA schemes</h1>
+      <div class="sub">Browse merged data from JSON exports</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="filters-panel desktop-only-filters" aria-label="Filters">
+      <div class="search-row">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input type="search" id="search-d" placeholder="Search name, code, address…" autocomplete="off" />
+        </div>
+      </div>
+      <div class="filters-inner" id="filters-desktop"></div>
+    </aside>
+
+    <div class="hidden-desktop-filters">
+      <div class="search-row">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input type="search" id="search-m" placeholder="Search name, code, address…" autocomplete="off" />
+        </div>
+      </div>
+      <div class="mobile-filter-bar">
+        <button type="button" id="open-filters">Filters &amp; sort</button>
+      </div>
+    </div>
+
+    <main class="main">
+      <div class="error-banner" id="error-banner" role="alert"></div>
+      <div class="loading" id="loading">Loading scheme data…</div>
+      <div class="toolbar" id="toolbar" style="display:none">
+        <div class="toolbar-cluster">
+          <div class="view-toggle" role="tablist" aria-label="View mode">
+            <button type="button" id="view-list" role="tab" aria-selected="true" aria-controls="grid" data-view="list">List</button>
+            <button type="button" id="view-map" role="tab" aria-selected="false" aria-controls="map-view" data-view="map">Map</button>
+          </div>
+          <div class="count-pill">
+            <strong id="count-num">0</strong> schemes match
+            <span id="map-plotted-hint" class="map-hint" hidden> · <strong id="map-plotted-num">0</strong> on map</span>
+          </div>
+        </div>
+        <div class="sort-wrap">
+          <label for="sort">Sort</label>
+          <select id="sort">
+            <option value="display">Display order</option>
+            <option value="source">Data file (501→504)</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="name-desc">Name (Z–A)</option>
+            <option value="code">Scheme code</option>
+            <option value="cost-asc">Cost (low → high)</option>
+            <option value="cost-desc">Cost (high → low)</option>
+            <option value="emd-asc">EMD (low → high)</option>
+            <option value="emd-desc">EMD (high → low)</option>
+            <option value="carpet-asc">Carpet sq ft (small → large)</option>
+            <option value="carpet-desc">Carpet sq ft (large → small)</option>
+            <option value="ten-asc">Tenements (few → many)</option>
+            <option value="ten-desc">Tenements (many → few)</option>
+            <option value="key-asc">Record key (low → high)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid" id="grid" style="display:none"></div>
+      <div id="map-view-wrap" class="map-view-wrap" role="tabpanel" aria-hidden="true" hidden>
+        <div id="map-view" style="width:100%;height:100%;min-height:260px" aria-label="Schemes map"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-backdrop" aria-hidden="true"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 id="sheet-title">Filters</h2>
+      <button type="button" class="modal-close" id="close-sheet" aria-label="Close">×</button>
+    </div>
+    <div class="sheet-scroll" id="filters-mobile"></div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title"></h2>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <template id="filter-fields">
+    <div>
+      <div class="filter-section-title">Data files</div>
+      <div class="chips chip-sources"></div>
+
+      <div class="filter-section-title">Income group</div>
+      <label class="f">
+        <select name="income"></select>
+      </label>
+
+      <div class="filter-section-title">Location &amp; lottery</div>
+      <label class="f">
+        <span>Taluka</span>
+        <select name="taluka"></select>
+      </label>
+      <label class="f">
+        <span>Lottery code</span>
+        <select name="lottery"></select>
+      </label>
+      <label class="f">
+        <span>Lottery name</span>
+        <select name="lotteryName"></select>
+      </label>
+
+      <div class="filter-section-title">Reservation category</div>
+      <label class="f">
+        <span>Scheme must include category</span>
+        <select name="category"></select>
+      </label>
+
+      <div class="filter-section-title">Flags</div>
+      <div class="chips chip-pmay"></div>
+      <div class="chips chip-apply" style="margin-top:0.5rem"></div>
+
+      <div class="filter-section-title">Ranges</div>
+      <label class="f">
+        <span>Cost (₹) <span class="hint">min</span></span>
+        <input type="number" name="costMin" placeholder="Min" min="0" step="1" />
+      </label>
+      <label class="f">
+        <span>Cost (₹) <span class="hint">max</span></span>
+        <input type="number" name="costMax" placeholder="Max" min="0" step="1" />
+      </label>
+      <div class="row-2">
+        <label class="f">
+          <span>EMD min</span>
+          <input type="number" name="emdMin" placeholder="Min" min="0" step="1" />
+        </label>
+        <label class="f">
+          <span>EMD max</span>
+          <input type="number" name="emdMax" placeholder="Max" min="0" step="1" />
+        </label>
+      </div>
+      <div class="row-2">
+        <label class="f">
+          <span>Tenements min</span>
+          <input type="number" name="tenMin" placeholder="Min" min="0" step="1" />
+        </label>
+        <label class="f">
+          <span>Tenements max</span>
+          <input type="number" name="tenMax" placeholder="Max" min="0" step="1" />
+        </label>
+      </div>
+
+      <div class="filter-section-title">Images (optional)</div>
+      <label class="f">
+        <span>Image base URL <span class="hint">e.g. https://example.com</span></span>
+        <input type="url" name="imgBase" class="filter-input" placeholder="Leave empty if images are not hosted" />
+      </label>
+
+      <div class="sort-mobile-wrap">
+        <div class="filter-section-title">Sort results</div>
+        <label class="f">
+          <span>Order</span>
+          <select name="sortMobile"></select>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary filter-sheet-only js-apply-sheet">Apply</button>
+        <button type="button" class="btn btn-ghost js-clear-filters">Clear all</button>
+      </div>
+    </div>
+  </template>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const DATA_FILES = ["501.json", "502.json", "503.json", "504.json"];
+
+    const state = {
+      schemes: [],
+      viewMode: "list",
+      search: "",
+      sources: new Set(DATA_FILES),
+      income: "",
+      taluka: "",
+      lottery: "",
+      lotteryName: "",
+      category: "",
+      pmay: "", /* "", "Y", "N" */
+      apply: "", /* "", "yes", "no" */
+      costMin: "",
+      costMax: "",
+      emdMin: "",
+      emdMax: "",
+      tenMin: "",
+      tenMax: "",
+      imgBase: "",
+      sort: "display",
+    };
+
+    function norm(s) {
+      return String(s ?? "").trim();
+    }
+
+    function parseMoney(v) {
+      if (v == null || v === "") return NaN;
+      const m = String(v).replace(/,/g, "").match(/[\d.]+/g);
+      if (!m || !m.length) return NaN;
+      return parseFloat(m[0]);
+    }
+
+    function schemeCost(s) {
+      const n = parseMoney(s.cost);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    /** 1 m² → sq ft; honours carpetAreaUnit when already imperial. */
+    const SQ_M_TO_SQ_FT = 10.76391041671;
+    function carpetAreaSqft(s) {
+      const raw = norm(s.carpetArea);
+      if (!raw) return null;
+      const unit = norm(s.carpetAreaUnit).toLowerCase();
+      const nums = raw.match(/[\d.]+/g);
+      if (!nums || !nums.length) return null;
+      const values = nums.map((x) => parseFloat(x));
+      if (values.some((v) => !Number.isFinite(v))) return null;
+
+      const isSqFt =
+        unit.includes("sq.ft") ||
+        unit.includes("sqft") ||
+        unit.includes("sq ft") ||
+        (unit.includes("ft") && !unit.includes("mt"));
+
+      const sqftVals = values.map((v) => (isSqFt ? v : v * SQ_M_TO_SQ_FT));
+      const fmt = (n) => Math.round(n * 10) / 10;
+      if (sqftVals.length === 1) return fmt(sqftVals[0]) + " sq ft";
+      return fmt(sqftVals[0]) + "–" + fmt(sqftVals[sqftVals.length - 1]) + " sq ft";
+    }
+
+    /** First numeric carpet size in sq ft for sorting (min of range). */
+    function carpetSqftSortKey(s) {
+      const str = carpetAreaSqft(s);
+      if (!str) return NaN;
+      const m = str.match(/[\d.]+/);
+      return m ? parseFloat(m[0]) : NaN;
+    }
+
+    function emdSortKey(s) {
+      if (s.emdAmount == null || s.emdAmount === "") return NaN;
+      const n = Number(s.emdAmount);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    /**
+     * Normalise lat/lng. Source data often swaps them (~19°N, ~72°E for Mumbai).
+     */
+    function schemeLatLng(s) {
+      const a = parseFloat(String(s.latitude).replace(/,/g, ""));
+      const b = parseFloat(String(s.longitude).replace(/,/g, ""));
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+      let lat = a;
+      let lng = b;
+      const correctOrder = b >= 68 && b <= 98 && a >= 5 && a <= 38;
+      const swappedOrder = a >= 68 && a <= 98 && b >= 5 && b <= 38;
+      if (swappedOrder && !correctOrder) {
+        lat = b;
+        lng = a;
+      }
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+      return { lat, lng };
+    }
+
+    function imgUrl(path) {
+      const b = state.imgBase.replace(/\/$/, "");
+      if (!path || !b) return "";
+      const p = path.startsWith("/") ? path : "/" + path;
+      return b + p;
+    }
+
+    function uniqueSorted(arr) {
+      return [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    }
+
+    function buildFacets(schemes) {
+      const incomes = uniqueSorted(schemes.map((s) => s.incomeGroupCode).map(norm));
+      const talukas = uniqueSorted(schemes.map((s) => norm(s.taluka)));
+      const lotteries = uniqueSorted(schemes.map((s) => s.lotteryCode).map(norm));
+      const lotteryNames = uniqueSorted(schemes.map((s) => s.lotteryName).map(norm));
+      const cats = new Set();
+      schemes.forEach((s) => {
+        (s.categoryCodes || []).forEach((c) => cats.add(norm(c)));
+      });
+      return {
+        incomes,
+        talukas,
+        lotteries,
+        lotteryNames: lotteryNames,
+        categories: [...cats].sort((a, b) => a.localeCompare(b)),
+      };
+    }
+
+    function matches(s) {
+      const q = state.search.trim().toLowerCase();
+      if (q) {
+        const blob = [
+          s.schemeName,
+          s.schemeCode,
+          s.address,
+          s.citySurveyNo,
+          s.incomeGroupName,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      if (!state.sources.has(s._source)) return false;
+      if (state.income && norm(s.incomeGroupCode) !== state.income) return false;
+      if (state.taluka && norm(s.taluka) !== state.taluka) return false;
+      if (state.lottery && norm(s.lotteryCode) !== state.lottery) return false;
+      if (state.lotteryName && norm(s.lotteryName) !== state.lotteryName) return false;
+      if (state.category) {
+        const codes = (s.categoryCodes || []).map(norm);
+        if (!codes.includes(state.category)) return false;
+      }
+      if (state.pmay && norm(s.isPmay) !== state.pmay) return false;
+      if (state.apply === "yes" && !s.canApplyForScheme) return false;
+      if (state.apply === "no" && s.canApplyForScheme) return false;
+
+      const cost = schemeCost(s);
+      if (state.costMin !== "" && Number.isFinite(cost) && cost < Number(state.costMin)) return false;
+      if (state.costMax !== "" && Number.isFinite(cost) && cost > Number(state.costMax)) return false;
+      if (state.costMin !== "" && !Number.isFinite(cost)) return false;
+      if (state.costMax !== "" && !Number.isFinite(cost)) return false;
+
+      const emd =
+        s.emdAmount == null || s.emdAmount === "" ? NaN : Number(s.emdAmount);
+      if (state.emdMin !== "" && (!Number.isFinite(emd) || emd < Number(state.emdMin))) return false;
+      if (state.emdMax !== "" && (!Number.isFinite(emd) || emd > Number(state.emdMax))) return false;
+
+      const ten =
+        s.tenements == null || s.tenements === "" ? NaN : Number(s.tenements);
+      if (state.tenMin !== "" && (!Number.isFinite(ten) || ten < Number(state.tenMin))) return false;
+      if (state.tenMax !== "" && (!Number.isFinite(ten) || ten > Number(state.tenMax))) return false;
+
+      return true;
+    }
+
+    function sortSchemes(list) {
+      const out = [...list];
+      const tieName = (a, b) => norm(a.schemeName).localeCompare(norm(b.schemeName), undefined, { sensitivity: "base" });
+      switch (state.sort) {
+        case "source":
+          return out.sort((a, b) => {
+            const c = norm(a._source).localeCompare(norm(b._source), undefined, { numeric: true });
+            if (c !== 0) return c;
+            const da = Number(a.displaySequence) || 0;
+            const db = Number(b.displaySequence) || 0;
+            if (da !== db) return da - db;
+            return tieName(a, b);
+          });
+        case "name":
+          return out.sort((a, b) => tieName(a, b));
+        case "name-desc":
+          return out.sort((a, b) => tieName(b, a));
+        case "code":
+          return out.sort((a, b) =>
+            norm(a.schemeCode).localeCompare(norm(b.schemeCode), undefined, {
+              numeric: true,
+              sensitivity: "base",
+            })
+          );
+        case "cost-asc":
+          return out.sort((a, b) => {
+            const ca = schemeCost(a);
+            const cb = schemeCost(b);
+            return (Number.isFinite(ca) ? ca : Infinity) - (Number.isFinite(cb) ? cb : Infinity);
+          });
+        case "cost-desc":
+          return out.sort((a, b) => {
+            const ca = schemeCost(a);
+            const cb = schemeCost(b);
+            return (Number.isFinite(cb) ? cb : -Infinity) - (Number.isFinite(ca) ? ca : -Infinity);
+          });
+        case "emd-asc":
+          return out.sort((a, b) => {
+            const ea = emdSortKey(a);
+            const eb = emdSortKey(b);
+            return (Number.isFinite(ea) ? ea : Infinity) - (Number.isFinite(eb) ? eb : Infinity);
+          });
+        case "emd-desc":
+          return out.sort((a, b) => {
+            const ea = emdSortKey(a);
+            const eb = emdSortKey(b);
+            return (Number.isFinite(eb) ? eb : -Infinity) - (Number.isFinite(ea) ? ea : -Infinity);
+          });
+        case "carpet-asc":
+          return out.sort((a, b) => {
+            const ca = carpetSqftSortKey(a);
+            const cb = carpetSqftSortKey(b);
+            return (Number.isFinite(ca) ? ca : Infinity) - (Number.isFinite(cb) ? cb : Infinity);
+          });
+        case "carpet-desc":
+          return out.sort((a, b) => {
+            const ca = carpetSqftSortKey(a);
+            const cb = carpetSqftSortKey(b);
+            return (Number.isFinite(cb) ? cb : -Infinity) - (Number.isFinite(ca) ? ca : -Infinity);
+          });
+        case "ten-asc":
+          return out.sort((a, b) => (Number(a.tenements) || 0) - (Number(b.tenements) || 0));
+        case "ten-desc":
+          return out.sort((a, b) => (Number(b.tenements) || 0) - (Number(a.tenements) || 0));
+        case "key-asc":
+          return out.sort((a, b) => (Number(a.key) || 0) - (Number(b.key) || 0));
+        case "display":
+        default:
+          return out.sort((a, b) => {
+            const da = Number(a.displaySequence) || 0;
+            const db = Number(b.displaySequence) || 0;
+            if (da !== db) return da - db;
+            return tieName(a, b);
+          });
+      }
+    }
+
+    function fillSelect(el, options, placeholder) {
+      el.innerHTML = "";
+      const opt0 = document.createElement("option");
+      opt0.value = "";
+      opt0.textContent = placeholder;
+      el.appendChild(opt0);
+      options.forEach((v) => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = v;
+        el.appendChild(o);
+      });
+    }
+
+    function qn(root, name) {
+      return root?.querySelector(`[name="${name}"]`);
+    }
+
+    function renderSourceChips(container) {
+      container.innerHTML = "";
+      DATA_FILES.forEach((file) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.setAttribute("role", "switch");
+        btn.setAttribute("aria-pressed", state.sources.has(file) ? "true" : "false");
+        btn.textContent = file.replace(".json", "");
+        btn.dataset.file = file;
+        btn.addEventListener("click", () => {
+          if (state.sources.has(file)) state.sources.delete(file);
+          else state.sources.add(file);
+          if (state.sources.size === 0) state.sources.add(file);
+          syncChips();
+          refreshView();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function syncChips() {
+      document.querySelectorAll(".chip-sources [data-file]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", state.sources.has(btn.dataset.file) ? "true" : "false");
+      });
+    }
+
+    function renderPmayChips(container) {
+      container.innerHTML = "";
+      const opts = [
+        { key: "", label: "Any" },
+        { key: "Y", label: "PMAY: Yes" },
+        { key: "N", label: "PMAY: No" },
+      ];
+      opts.forEach(({ key, label }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.setAttribute("aria-pressed", state.pmay === key ? "true" : "false");
+        btn.dataset.pmay = key;
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          state.pmay = key;
+          document.querySelectorAll("[data-pmay]").forEach((b) => {
+            b.setAttribute("aria-pressed", b.dataset.pmay === state.pmay ? "true" : "false");
+          });
+          refreshView();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderApplyChips(container) {
+      container.innerHTML = "";
+      const opts = [
+        { key: "", label: "Any" },
+        { key: "yes", label: "Can apply" },
+        { key: "no", label: "Cannot apply" },
+      ];
+      opts.forEach(({ key, label }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.setAttribute("aria-pressed", state.apply === key ? "true" : "false");
+        btn.dataset.apply = key;
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          state.apply = key;
+          document.querySelectorAll("[data-apply]").forEach((b) => {
+            b.setAttribute("aria-pressed", b.dataset.apply === state.apply ? "true" : "false");
+          });
+          refreshView();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    let facets = { incomes: [], talukas: [], lotteries: [], lotteryNames: [], categories: [] };
+
+    function readInputsFrom(root) {
+      if (!root) return;
+      state.income = qn(root, "income")?.value || "";
+      state.taluka = qn(root, "taluka")?.value || "";
+      state.lottery = qn(root, "lottery")?.value || "";
+      state.lotteryName = qn(root, "lotteryName")?.value || "";
+      state.category = qn(root, "category")?.value || "";
+      state.costMin = qn(root, "costMin")?.value ?? "";
+      state.costMax = qn(root, "costMax")?.value ?? "";
+      state.emdMin = qn(root, "emdMin")?.value ?? "";
+      state.emdMax = qn(root, "emdMax")?.value ?? "";
+      state.tenMin = qn(root, "tenMin")?.value ?? "";
+      state.tenMax = qn(root, "tenMax")?.value ?? "";
+      state.imgBase = qn(root, "imgBase")?.value?.trim() ?? "";
+    }
+
+    function writeInputsTo(root) {
+      if (!root) return;
+      const set = (n, v) => {
+        const el = qn(root, n);
+        if (el) el.value = v;
+      };
+      set("income", state.income);
+      set("taluka", state.taluka);
+      set("lottery", state.lottery);
+      set("lotteryName", state.lotteryName);
+      set("category", state.category);
+      set("costMin", state.costMin);
+      set("costMax", state.costMax);
+      set("emdMin", state.emdMin);
+      set("emdMax", state.emdMax);
+      set("tenMin", state.tenMin);
+      set("tenMax", state.tenMax);
+      set("imgBase", state.imgBase);
+    }
+
+    function populateFacetSelects(root) {
+      fillSelect(qn(root, "income"), facets.incomes, "All income groups");
+      fillSelect(qn(root, "taluka"), facets.talukas, "All talukas");
+      fillSelect(qn(root, "lottery"), facets.lotteries, "All lottery codes");
+      fillSelect(qn(root, "lotteryName"), facets.lotteryNames, "All lottery names");
+      fillSelect(qn(root, "category"), facets.categories, "Any category");
+      qn(root, "income").value = state.income;
+      qn(root, "taluka").value = state.taluka;
+      qn(root, "lottery").value = state.lottery;
+      qn(root, "lotteryName").value = state.lotteryName;
+      qn(root, "category").value = state.category;
+    }
+
+    function attachFilterListeners(root) {
+      const desk = () => document.getElementById("filters-desktop");
+      const mob = () => document.getElementById("filters-mobile");
+      const syncOther = () => {
+        const other = root.id === "filters-desktop" ? mob() : desk();
+        writeInputsTo(other);
+        refreshView();
+      };
+      const onField = () => {
+        readInputsFrom(root);
+        syncOther();
+      };
+      ["income", "taluka", "lottery", "lotteryName", "category", "costMin", "costMax", "emdMin", "emdMax", "tenMin", "tenMax"].forEach((name) => {
+        const el = qn(root, name);
+        el?.addEventListener("change", onField);
+        el?.addEventListener("input", onField);
+      });
+      qn(root, "imgBase")?.addEventListener("change", onField);
+      qn(root, "imgBase")?.addEventListener("input", onField);
+    }
+
+    function formatInr(n) {
+      if (!Number.isFinite(n)) return "—";
+      try {
+        return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+      } catch {
+        return "₹" + Math.round(n).toLocaleString("en-IN");
+      }
+    }
+
+    function openModal(s) {
+      const backdrop = document.getElementById("modal-backdrop");
+      document.getElementById("modal-title").textContent = norm(s.schemeName) || norm(s.schemeCode);
+      const cost = schemeCost(s);
+      const fields = [
+        ["Source file", s._source],
+        ["Scheme code", s.schemeCode],
+        ["Income group", [s.incomeGroupCode, s.incomeGroupName].filter(Boolean).join(" — ")],
+        ["Taluka", s.taluka],
+        ["Address", s.address],
+        ["City survey no.", s.citySurveyNo],
+        ["Cost", s.cost != null ? String(s.cost) + (Number.isFinite(cost) ? " (" + formatInr(cost) + ")" : "") : "—"],
+        ["EMD", s.emdAmount != null ? formatInr(Number(s.emdAmount)) : "—"],
+        ["Tenements", s.tenements],
+        ["Built-up", [s.builtupArea, s.builtupAreaUnit].filter(Boolean).join(" ")],
+        ["Carpet", [s.carpetArea, s.carpetAreaUnit].filter(Boolean).join(" ")],
+        ["Carpet (sq ft)", carpetAreaSqft(s) || "—"],
+        ["Super built-up", [s.superBuiltupArea, s.superBuiltupAreaUnit].filter(Boolean).join(" ")],
+        ["PMAY", s.isPmay],
+        ["RERA", s.reraRegistrationNo || "—"],
+        ["Lottery", [s.lotteryCode, s.lotteryName].filter(Boolean).join(" — ")],
+        ["Can apply", s.canApplyForScheme ? "Yes" : "No"],
+        ["Apply restriction", s.canNotApplyForSchemeReason || "—"],
+        ["Lat / Long", [s.latitude, s.longitude].filter(Boolean).join(", ")],
+      ];
+      let html = '<dl class="detail-dl">';
+      fields.forEach(([k, v]) => {
+        html += `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v == null || v === "" ? "—" : String(v))}</dd>`;
+      });
+      html += "</dl>";
+      const cats = (s.categoryCodes || []).map(norm).filter(Boolean);
+      if (cats.length) {
+        html += "<p style='margin:0 0 0.35rem;font-size:0.8rem;font-weight:700;color:var(--muted)'>Categories</p><div class='cats'>";
+        cats.forEach((c) => {
+          html += "<span>" + escapeHtml(c) + "</span>";
+        });
+        html += "</div>";
+      }
+      const imgs = []
+        .concat(s.buildingImages || [], s.locationImages || [], s.floorPlanImages || [])
+        .map((p) => imgUrl(p))
+        .filter(Boolean);
+      if (imgs.length) {
+        html += "<p style='margin:1rem 0 0.35rem;font-size:0.8rem;font-weight:700;color:var(--muted)'>Images</p><div class='gallery'>";
+        imgs.forEach((url) => {
+          html += `<img src="${escapeHtml(url)}" alt="" loading="lazy" onerror="this.style.display='none'" />`;
+        });
+        html += "</div>";
+      }
+      document.getElementById("modal-body").innerHTML = html;
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+      document.getElementById("modal-close").focus();
+    }
+
+    function escapeHtml(t) {
+      const d = document.createElement("div");
+      d.textContent = t;
+      return d.innerHTML;
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById("modal-backdrop");
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+
+    function getFilteredSorted() {
+      return sortSchemes(state.schemes.filter(matches));
+    }
+
+    let mapInstance = null;
+    let markerLayer = null;
+
+    function ensureMap() {
+      if (typeof L === "undefined") return null;
+      const el = document.getElementById("map-view");
+      if (!el) return null;
+      if (mapInstance) return mapInstance;
+      mapInstance = L.map(el, { scrollWheelZoom: true });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(mapInstance);
+      markerLayer = L.layerGroup().addTo(mapInstance);
+      mapInstance.setView([19.076, 72.8777], 11);
+      return mapInstance;
+    }
+
+    function renderMapMarkers(list) {
+      const map = ensureMap();
+      const wrap = document.getElementById("map-view-wrap");
+      if (!map || !markerLayer || !wrap) return;
+      markerLayer.clearLayers();
+      const bounds = [];
+      let plotted = 0;
+      list.forEach((s) => {
+        const ll = schemeLatLng(s);
+        if (!ll) return;
+        plotted++;
+        bounds.push([ll.lat, ll.lng]);
+        const cost = schemeCost(s);
+        const costStr = Number.isFinite(cost) ? formatInr(cost) : "—";
+        const div = document.createElement("div");
+        div.className = "map-popup";
+        div.innerHTML = `
+          <div class="map-popup-code">${escapeHtml(norm(s.schemeCode))} · ${escapeHtml(s._source.replace(".json", ""))}</div>
+          <div class="map-popup-title">${escapeHtml(norm(s.schemeName))}</div>
+          <div class="map-popup-meta">${escapeHtml(norm(s.incomeGroupCode) || "?")} · ${escapeHtml(costStr)} · ${escapeHtml(String(s.tenements ?? "—"))} units</div>
+          <button type="button" class="map-popup-details">Details</button>`;
+        div.querySelector(".map-popup-details").addEventListener("click", () => {
+          map.closePopup();
+          openModal(s);
+        });
+        const marker = L.marker([ll.lat, ll.lng]);
+        marker.bindPopup(div, { maxWidth: 300 });
+        marker.addTo(markerLayer);
+      });
+      const hint = document.getElementById("map-plotted-hint");
+      const hintN = document.getElementById("map-plotted-num");
+      if (hint && hintN) {
+        if (state.viewMode === "map" && plotted < list.length) {
+          hintN.textContent = String(plotted);
+          hint.hidden = false;
+        } else {
+          hint.hidden = true;
+        }
+      }
+      if (bounds.length === 0) {
+        map.setView([19.076, 72.8777], 11);
+      } else if (bounds.length === 1) {
+        map.setView(bounds[0], 14);
+      } else {
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      }
+      requestAnimationFrame(() => {
+        setTimeout(() => map.invalidateSize(), 120);
+      });
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const grid = document.getElementById("grid");
+      const mapWrap = document.getElementById("map-view-wrap");
+      const btnList = document.getElementById("view-list");
+      const btnMap = document.getElementById("view-map");
+      const isList = mode === "list";
+      if (grid) {
+        grid.style.display = isList ? "grid" : "none";
+        grid.setAttribute("aria-hidden", isList ? "false" : "true");
+      }
+      if (mapWrap) {
+        if (isList) {
+          mapWrap.classList.remove("active");
+          mapWrap.hidden = true;
+          mapWrap.setAttribute("aria-hidden", "true");
+        } else {
+          mapWrap.hidden = false;
+          mapWrap.classList.add("active");
+          mapWrap.setAttribute("aria-hidden", "false");
+        }
+      }
+      if (btnList) btnList.setAttribute("aria-selected", isList ? "true" : "false");
+      if (btnMap) btnMap.setAttribute("aria-selected", isList ? "false" : "true");
+      const hint = document.getElementById("map-plotted-hint");
+      if (hint && isList) hint.hidden = true;
+      refreshView();
+    }
+
+    function renderGridCards(list) {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      list.forEach((s) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        const firstImg = (s.buildingImages && s.buildingImages[0]) || (s.locationImages && s.locationImages[0]) || "";
+        const src = imgUrl(firstImg);
+        const cost = schemeCost(s);
+        const carpetSqft = carpetAreaSqft(s);
+
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "card-img";
+        const placeholder = document.createElement("div");
+        placeholder.className = "placeholder";
+        placeholder.textContent = src ? "No preview" : "No image in data";
+        if (src) placeholder.style.display = "none";
+        const badge = document.createElement("span");
+        badge.className = "card-badge";
+        badge.textContent = s._source.replace(".json", "");
+        imgWrap.appendChild(placeholder);
+        imgWrap.appendChild(badge);
+        if (src) {
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = "";
+          img.loading = "lazy";
+          img.addEventListener("error", () => {
+            img.remove();
+            placeholder.style.display = "flex";
+            placeholder.textContent = "No preview";
+          });
+          imgWrap.insertBefore(img, placeholder);
+        }
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        body.innerHTML = `
+            <div class="card-code">${escapeHtml(norm(s.schemeCode))}</div>
+            <h3 class="card-title">${escapeHtml(norm(s.schemeName))}</h3>
+            <div class="card-meta">
+              <span class="tag">${escapeHtml(norm(s.incomeGroupCode) || "?")}</span>
+              <span class="tag muted">${escapeHtml(norm(s.taluka))}</span>
+              ${Number.isFinite(cost) ? `<span class="tag">${escapeHtml(formatInr(cost))}</span>` : ""}
+              ${carpetSqft ? `<span class="tag muted">${escapeHtml(carpetSqft)}</span>` : ""}
+              <span class="tag muted">${escapeHtml(String(s.tenements ?? "—"))} units</span>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn-details">Details</button>
+            </div>`;
+        card.appendChild(imgWrap);
+        card.appendChild(body);
+        card.querySelector(".btn-details").addEventListener("click", () => openModal(s));
+        grid.appendChild(card);
+      });
+    }
+
+    function refreshView() {
+      const list = getFilteredSorted();
+      const countEl = document.getElementById("count-num");
+      if (countEl) countEl.textContent = list.length;
+      const hint = document.getElementById("map-plotted-hint");
+      if (hint) hint.hidden = true;
+      if (state.viewMode === "map") {
+        renderMapMarkers(list);
+        renderGridCards([]);
+      } else {
+        renderGridCards(list);
+        if (markerLayer) markerLayer.clearLayers();
+      }
+    }
+
+    function clearFilters() {
+      state.sources = new Set(DATA_FILES);
+      state.income = state.taluka = state.lottery = state.lotteryName = state.category = "";
+      state.pmay = state.apply = "";
+      state.costMin = state.costMax = state.emdMin = state.emdMax = state.tenMin = state.tenMax = "";
+      state.search = "";
+      document.getElementById("search-d").value = "";
+      document.getElementById("search-m").value = "";
+      const desk = document.getElementById("filters-desktop");
+      const mob = document.getElementById("filters-mobile");
+      writeInputsTo(desk);
+      writeInputsTo(mob);
+      populateFacetSelects(desk);
+      populateFacetSelects(mob);
+      renderSourceChips(desk.querySelector(".chip-sources"));
+      renderSourceChips(mob.querySelector(".chip-sources"));
+      syncChips();
+    }
+
+    async function load() {
+      const loading = document.getElementById("loading");
+      const errBanner = document.getElementById("error-banner");
+      const toolbar = document.getElementById("toolbar");
+      const grid = document.getElementById("grid");
+      errBanner.classList.remove("show");
+      const results = await Promise.all(
+        DATA_FILES.map(async (file) => {
+          const r = await fetch(file, { cache: "no-store" });
+          if (!r.ok) throw new Error(file + ": " + r.status);
+          return { file, data: await r.json() };
+        })
+      );
+      state.schemes = [];
+      const errors = [];
+      results.forEach(({ file, data }) => {
+        const list = data.schemeList;
+        if (!Array.isArray(list)) errors.push(file + " has no schemeList[]");
+        else {
+          list.forEach((s) => state.schemes.push({ ...s, _source: file }));
+        }
+      });
+      if (errors.length) {
+        errBanner.textContent = errors.join("; ");
+        errBanner.classList.add("show");
+      }
+      facets = buildFacets(state.schemes);
+
+      const tpl = document.getElementById("filter-fields");
+      const desk = document.getElementById("filters-desktop");
+      const mob = document.getElementById("filters-mobile");
+      desk.appendChild(tpl.content.cloneNode(true));
+      mob.appendChild(tpl.content.cloneNode(true));
+
+      renderSourceChips(desk.querySelector(".chip-sources"));
+      renderSourceChips(mob.querySelector(".chip-sources"));
+
+      renderPmayChips(desk.querySelector(".chip-pmay"));
+      renderPmayChips(mob.querySelector(".chip-pmay"));
+      renderApplyChips(desk.querySelector(".chip-apply"));
+      renderApplyChips(mob.querySelector(".chip-apply"));
+
+      populateFacetSelects(desk);
+      populateFacetSelects(mob);
+      attachFilterListeners(desk);
+      attachFilterListeners(mob);
+
+      const sortMain = document.getElementById("sort");
+      sortMain.value = state.sort;
+      function syncSortMirrors() {
+        document.querySelectorAll('[name="sortMobile"]').forEach((sel) => {
+          sel.value = state.sort;
+        });
+      }
+      function copySortOptionsToMobile() {
+        const html = sortMain.innerHTML;
+        document.querySelectorAll('[name="sortMobile"]').forEach((sel) => {
+          sel.innerHTML = html;
+          sel.value = state.sort;
+        });
+      }
+      copySortOptionsToMobile();
+      sortMain.addEventListener("change", (e) => {
+        state.sort = e.target.value;
+        syncSortMirrors();
+        refreshView();
+      });
+      document.querySelectorAll('[name="sortMobile"]').forEach((sel) => {
+        sel.addEventListener("change", (e) => {
+          state.sort = e.target.value;
+          sortMain.value = state.sort;
+          syncSortMirrors();
+          refreshView();
+        });
+      });
+
+      document.getElementById("view-list").addEventListener("click", () => setViewMode("list"));
+      document.getElementById("view-map").addEventListener("click", () => setViewMode("map"));
+
+      let searchT;
+      function onSearch(v) {
+        state.search = v;
+        clearTimeout(searchT);
+        searchT = setTimeout(refreshView, 200);
+      }
+      document.getElementById("search-d").addEventListener("input", (e) => {
+        document.getElementById("search-m").value = e.target.value;
+        onSearch(e.target.value);
+      });
+      document.getElementById("search-m").addEventListener("input", (e) => {
+        document.getElementById("search-d").value = e.target.value;
+        onSearch(e.target.value);
+      });
+
+      function onClearFilters() {
+        clearFilters();
+        renderPmayChips(desk.querySelector(".chip-pmay"));
+        renderPmayChips(mob.querySelector(".chip-pmay"));
+        renderApplyChips(desk.querySelector(".chip-apply"));
+        renderApplyChips(mob.querySelector(".chip-apply"));
+        refreshView();
+      }
+      document.querySelectorAll(".js-clear-filters").forEach((btn) => btn.addEventListener("click", onClearFilters));
+
+      mob.querySelector(".js-apply-sheet")?.addEventListener("click", () => {
+        readInputsFrom(mob);
+        writeInputsTo(desk);
+        refreshView();
+        closeSheet();
+      });
+
+      const sheet = document.getElementById("sheet");
+      const sheetBackdrop = document.getElementById("sheet-backdrop");
+      document.getElementById("open-filters").addEventListener("click", () => {
+        writeInputsTo(mob);
+        sheet.classList.add("open");
+        sheetBackdrop.classList.add("open");
+        sheet.setAttribute("aria-hidden", "false");
+      });
+      function closeSheet() {
+        sheet.classList.remove("open");
+        sheetBackdrop.classList.remove("open");
+        sheet.setAttribute("aria-hidden", "true");
+      }
+      document.getElementById("close-sheet").addEventListener("click", closeSheet);
+      sheetBackdrop.addEventListener("click", closeSheet);
+
+      document.getElementById("modal-close").addEventListener("click", closeModal);
+      document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+        if (e.target.id === "modal-backdrop") closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal();
+          closeSheet();
+        }
+      });
+
+      loading.style.display = "none";
+      toolbar.style.display = "flex";
+      grid.style.display = "grid";
+      refreshView();
+    }
+
+    load().catch((e) => {
+      document.getElementById("loading").innerHTML =
+        "<p>Could not load JSON files.</p><p style='font-size:0.9rem'>Serve this folder over HTTP (e.g. <code>npx serve .</code> or <code>python3 -m http.server</code>) so the browser can fetch 501.json–504.json.</p><p style='font-size:0.85rem;color:var(--muted)'>" +
+        escapeHtml(String(e.message)) +
+        "</p>";
+    });
+  </script>
+</body>
+</html>
